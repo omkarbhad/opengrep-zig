@@ -1,0 +1,5 @@
+.planning/
+.claude/
+_build
+.merlin
+*.install
