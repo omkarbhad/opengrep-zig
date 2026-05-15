@@ -132,27 +132,25 @@ let children_regexps : (string * Run.exp option) list = [
   "while_statement", None;
 ]
 
-let trans_source_file _src node =
-  Run.match_tree children_regexps _src node
+let translate_tree src node trans_x =
+  let matched_tree = Run.match_tree children_regexps src node in
+  Option.map trans_x matched_tree
+
+(* v1 scaffold: source_file is a Token.t stub, so we collapse the
+   whole CST into a single token covering the matched span. *)
+let trans_source_file (mt : mt) : CST.source_file =
+  Run.trans_token mt
 
 let translate_root src root_node =
-  trans_source_file src root_node
+  translate_tree src root_node trans_source_file
 
-let translate_extra _src (node : Tree_sitter_output_t.node) : CST.extra option =
-  match node.type_ with
-  | "line_comment" ->
-      (match Run.match_tree children_regexps _src node with
-      | None -> None
-      | Some x -> Some (`Line_comment (Run.get_loc node, x)))
-  | "doc_comment" ->
-      (match Run.match_tree children_regexps _src node with
-      | None -> None
-      | Some x -> Some (`Doc_comment (Run.get_loc node, x)))
-  | "container_doc_comment" ->
-      (match Run.match_tree children_regexps _src node with
-      | None -> None
-      | Some x -> Some (`Container_doc_comment (Run.get_loc node, x)))
-  | _ -> None
+(* v1 scaffold: all CST types are Token.t stubs, so we can't construct
+   the typed extra variants (`Line_comment of Loc.t * line_comment, etc.)
+   without a real trans_line_comment / trans_doc_comment / etc.
+   For v1 we drop extras. Real typed extras come with the regenerated
+   CST (see .planning/phases/phase-1.md Task 12). *)
+let translate_extra _src (_node : Tree_sitter_output_t.node) : CST.extra option =
+  None
 
 let parse_input_tree input_tree =
   let orig_root_node = Tree_sitter_parsing.root input_tree in
